@@ -332,3 +332,6 @@ The auth cookie's `secure` flag works in production because PM2 has no `NODE_ENV
 
 Simon and the startup are separate PM2 processes (`simon` on 3000, `startup` on 4000) on the same server. Deploying one restarts only that one, but both use the same Atlas cluster, so they use different database names (`simon` and `startup`).
 
+## Backend Tests
+
+Jest is the premier software for web application and endpoint testing.

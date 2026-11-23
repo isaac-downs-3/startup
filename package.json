@@ -16,6 +16,7 @@
   "author": "Isaac Downs",
   "license": "MIT",
   "devDependencies": {
+    "jest": "^30.5.2",
     "vite": "^8.3.4"
   },
   "dependencies": {

@@ -4,7 +4,27 @@
       "mcp__claude-in-chrome__tabs_context_mcp",
       "ClaudeInChromeDomain(masteryls.com)",
       "ClaudeInChromeDomain(localhost:5173)",
-      "ClaudeInChromeDomain(startup.axontradinghouse.click)"
+      "ClaudeInChromeDomain(startup.axontradinghouse.click)",
+      "Bash(timeout 30 node database.js)",
+      "Bash(echo \"exit $?\")",
+      "Bash(node database.js)",
+      "Read(//Users/sandbox1/Desktop/cs260/simon-db/**)",
+      "Bash(./deployService.sh -k ../production.pem -h axontradinghouse.click -s simon)",
+      "Bash(grep -v -E \"^\\\\s*$\")",
+      "Bash(ssh -i /Users/sandbox1/Desktop/cs260/production.pem ubuntu@axontradinghouse.click 'pm2 jlist | node -e \"let d=\\\\\"\\\\\";process.stdin.on\\(\\\\\"data\\\\\",c=>d+=c\\).on\\(\\\\\"end\\\\\",\\(\\)=>{for\\(const p of JSON.parse\\(d\\)\\)console.log\\(p.name,p.pm2_env.status,\\\\\"restarts\\\\\",p.pm2_env.restart_time\\)}\\)\"; tail -5 ~/.pm2/logs/simon-out.log; tail -5 ~/.pm2/logs/simon-error.log')",
+      "Bash(curl -s -o /dev/null -w \"page %{http_code}\\\\n\" https://simon.axontradinghouse.click)",
+      "Bash(curl -s https://simon.axontradinghouse.click/api/scores -w \" %{http_code}\\\\n\")",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(../scripts/check-main.sh)",
+      "Bash(echo \"check exit $?\")",
+      "Bash(grep -rn \"localStorage\" src | head; cat vite.config.js; cat ../scripts/check-main.sh | grep -n -i -E \"dbconfig|forbid|path\" | head -20)",
+      "Read(//Users/sandbox1/Desktop/cs260/scripts/**)",
+      "Read(//Users/sandbox1/Desktop/cs260/**)"
+    ],
+    "additionalDirectories": [
+      "/Users/sandbox1/Desktop/cs260/testMongo",
+      "/Users/sandbox1/Desktop/cs260/scripts"
     ]
   }
 }
