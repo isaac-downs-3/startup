@@ -8,7 +8,8 @@ import { ScreenerTable } from './screenerTable';
 import { LiveUpdates } from './liveUpdates';
 import { getMetrics, getScreener, getWatchlist, saveWatchlist } from '../service';
 import { defaultSetup, readSetup, saveSetup } from './setupStore';
-import { describeMove, repriceRow, startPriceFeed } from './priceFeed';
+import { applyQuote, describeMove } from './priceFeed';
+import { LiveSocket } from './liveSocket';
 
 // The screener loads its data once and passes it down to the parts that show it.
 export function Screener() {
@@ -19,12 +20,18 @@ export function Screener() {
   const [filter, setFilter] = React.useState('');
   const [updates, setUpdates] = React.useState([]);
   const [paused, setPaused] = React.useState(false);
+  const [connection, setConnection] = React.useState('connecting');
+  const [market, setMarket] = React.useState({ marketOpen: null, source: null });
   const [error, setError] = React.useState('');
 
-  // The feed's callback reads the latest rows through a ref, so a new price
-  // doesn't restart the feed.
+  // The socket's handler reads the latest rows and pause state through refs, so
+  // neither a new price nor pausing reconnects the socket.
   const rowsRef = React.useRef(rows);
   rowsRef.current = rows;
+  const pausedRef = React.useRef(paused);
+  pausedRef.current = paused;
+  // While paused, the newest quote for each company waits here until Resume.
+  const held = React.useRef(new Map());
 
   // The setup as the service last had it, so loading it doesn't save it straight back.
   const savedSetup = React.useRef(null);
@@ -52,23 +59,56 @@ export function Screener() {
     saveSetup(setup).catch((err) => setError(err.message));
   }, [setup]);
 
-  // Once the rows are loaded, start the simulated price feed, and stop it when
-  // it is paused or the screener closes. Resuming starts it from the current prices. Each new price recomputes that company's price-driven
-  // metrics, and the table re-sorts and re-ranks from the new rows.
+  // Once the rows are loaded, connect to the service's live updates, and
+  // disconnect when the screener closes. The service pushes every price move to
+  // every open screener with its price-driven metrics recomputed, so the table
+  // re-sorts and re-ranks the same way for everyone.
   const loaded = rows.length > 0;
   React.useEffect(() => {
-    if (!loaded || paused) return;
-    // Only companies with a price can move.
-    const priced = rows.filter((row) => row.price !== null);
-    const prices = Object.fromEntries(priced.map((row) => [row.ticker, row.price]));
-    return startPriceFeed(prices, (quote) => {
-      const before = rowsRef.current.find((row) => row.ticker === quote.ticker);
-      const after = repriceRow(before, quote.price);
-      setRows((current) => current.map((row) => (row.ticker === after.ticker ? after : row)));
+    if (!loaded) return;
+    const socket = new LiveSocket({ onMessage: receive, onStatus: setConnection });
+    return () => socket.close();
+  }, [loaded]);
+
+  // Apply quotes to the rows they belong to. Companies that aren't on this
+  // user's watchlist are ignored.
+  function applyQuotes(quotes) {
+    const byTicker = new Map(quotes.map((quote) => [quote.ticker, quote]));
+    setRows((current) =>
+      current.map((row) => (byTicker.has(row.ticker) ? applyQuote(row, byTicker.get(row.ticker)) : row))
+    );
+  }
+
+  function receive(message) {
+    if (message.type === 'snapshot' || message.type === 'status') {
+      setMarket({ marketOpen: message.marketOpen, source: message.source });
+    }
+    if (message.type === 'snapshot') {
+      if (pausedRef.current) message.quotes.forEach((quote) => held.current.set(quote.ticker, quote));
+      else applyQuotes(message.quotes);
+    } else if (message.type === 'quote') {
+      const before = rowsRef.current.find((row) => row.ticker === message.ticker);
+      if (!before) return;
+      if (pausedRef.current) {
+        held.current.set(message.ticker, message);
+        return;
+      }
+      const after = applyQuote(before, message);
+      rowsRef.current = rowsRef.current.map((row) => (row.ticker === after.ticker ? after : row));
+      setRows(rowsRef.current);
       // The newest move goes on top; keep the last ten.
-      setUpdates((current) => [describeMove(before, after, quote.time), ...current].slice(0, 10));
-    });
-  }, [loaded, paused]);
+      setUpdates((current) => [describeMove(before, after, new Date(message.time)), ...current].slice(0, 10));
+    }
+  }
+
+  // Pause holds the table still. Resume catches up to the newest prices at once.
+  function togglePause() {
+    if (paused) {
+      applyQuotes([...held.current.values()]);
+      held.current.clear();
+    }
+    setPaused(!paused);
+  }
 
   // Save the current setup to the user's watchlist. A setup with the same name,
   // ignoring case, is replaced in place and keeps its name. Returns the saved
@@ -122,7 +162,7 @@ export function Screener() {
           lastMove={updates[0]}
         />
       )}
-      <LiveUpdates updates={updates} paused={paused} onPause={() => setPaused((p) => !p)} />
+      <LiveUpdates updates={updates} paused={paused} onPause={togglePause} />
     </main>
   );
 }
