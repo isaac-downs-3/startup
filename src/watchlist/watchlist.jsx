@@ -63,8 +63,8 @@ export function Watchlist({ userName }) {
       <h2>Watchlist</h2>
       <p>
         The companies your screener runs on. Your watchlist is saved to your account on the server, so it
-        follows you between sessions and devices. The sample data covers the 12 starting tickers; any other
-        ticker shows dashes in the screener until Finnhub is connected.
+        follows you between sessions and devices. Only the 12 starting tickers have sample financial data,
+        so any other ticker shows a row of dashes in the screener.
       </p>
 
       {error && (
@@ -140,7 +140,7 @@ function SavedTickers({ userName, tickers, loaded, onAdd, onRemove }) {
       <div className="table-responsive">
         <table className="table table-hover tickers-table">
           <caption>
-            Database placeholder &middot; {tickers.length} tickers stored for {userName}
+            {tickers.length} tickers saved for {userName}
           </caption>
           <thead>
             <tr>
@@ -178,7 +178,7 @@ function SavedSetups({ userName, setups, metrics, onOpen, onDelete }) {
       <div className="table-responsive">
         <table className="table table-hover setups-table">
           <caption>
-            Database placeholder &middot; {setups.length} setups stored for {userName}
+            {setups.length} setups saved for {userName}
           </caption>
           <thead>
             <tr>

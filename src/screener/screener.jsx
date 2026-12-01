@@ -137,7 +137,10 @@ export function Screener() {
         ranked. Your setup is saved, so the screener opens the way you left it.
       </p>
       <p>
-        <i>All values on this page are sample data for illustration only. Not investment advice.</i>
+        <i>
+          Prices are live or simulated as marked; financial figures are sample data for illustration only.
+          Not investment advice.
+        </i>
       </p>
 
       {error && (

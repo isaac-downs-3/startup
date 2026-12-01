@@ -208,7 +208,7 @@ async function watchlistFor(user) {
 function rowFor(ticker) {
   const row = rows.find((row) => row.ticker === ticker);
   if (row) return quotes.priced(row);
-  const missing = { missing: 'No sample data for this ticker until Finnhub is connected' };
+  const missing = { missing: 'No sample financial data for this ticker: only the 12 starting companies have it' };
   const values = Object.fromEntries(Object.keys(rows[0].values).map((id) => [id, missing]));
   return { ticker, price: null, values };
 }

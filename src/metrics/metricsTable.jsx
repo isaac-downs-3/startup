@@ -56,7 +56,7 @@ function MetricRow({ metric, inScreener, onAdd }) {
         {percent}
       </td>
       <td>
-        {metric.formula ? <Formula metric={metric} /> : 'Raw field from Finnhub'}
+        {metric.formula ? <Formula metric={metric} /> : rawSource(metric)}
         {onAdd &&
           metric.kind === 'metric' &&
           (inScreener ? (
@@ -98,4 +98,9 @@ function Formula({ metric }) {
 // plural(1, 'metric') -> '1 metric', plural(5, 'metric') -> '5 metrics'
 function plural(count, word) {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+// Where a raw field's values come from: price is live, the rest are sample data.
+function rawSource(metric) {
+  return metric.id === 'price' ? 'Raw field, live from Finnhub' : 'Raw field, sample data as of 2025-06-30';
 }

@@ -47,14 +47,25 @@ export function About() {
         </ol>
       </section>
 
+      <section>
+        <h3>Where the numbers come from</h3>
+        <p>
+          Prices are live. While the US market is open, the server fetches real quotes from{' '}
+          <a href="https://finnhub.io/docs/api">Finnhub</a> and pushes every change over a WebSocket to
+          every open screener at once, so everyone sees the same ranking at the same time. While the market
+          is closed, the server moves prices by simulated amounts so the screener keeps updating, and every
+          simulated move is labeled. Financial statement fields are sample data as of 2025-06-30.
+        </p>
+      </section>
+
       <Quote />
 
       <section className="alert alert-warning">
         <h3>Important information</h3>
         <p>
-          This is a class project. All data shown is sample data for illustration only and may be out
-          of date. Nothing on this site is investment advice or a recommendation to buy or sell any
-          security.
+          This is a class project. Financial figures are sample data for illustration only and may be out
+          of date, and prices outside market hours are simulated. Nothing on this site is investment advice
+          or a recommendation to buy or sell any security.
         </p>
       </section>
     </main>
