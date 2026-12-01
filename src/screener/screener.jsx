@@ -97,7 +97,7 @@ export function Screener() {
       rowsRef.current = rowsRef.current.map((row) => (row.ticker === after.ticker ? after : row));
       setRows(rowsRef.current);
       // The newest move goes on top; keep the last ten.
-      setUpdates((current) => [describeMove(before, after, new Date(message.time)), ...current].slice(0, 10));
+      setUpdates((current) => [describeMove(before, after, new Date(message.time), message.source), ...current].slice(0, 10));
     }
   }
 
@@ -162,7 +162,13 @@ export function Screener() {
           lastMove={updates[0]}
         />
       )}
-      <LiveUpdates updates={updates} paused={paused} onPause={togglePause} />
+      <LiveUpdates
+        updates={updates}
+        paused={paused}
+        onPause={togglePause}
+        connection={connection}
+        market={market}
+      />
     </main>
   );
 }

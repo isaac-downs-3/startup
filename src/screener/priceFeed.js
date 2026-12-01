@@ -17,10 +17,10 @@ export function applyQuote(row, quote) {
   return { ...row, price: quote.price, values };
 }
 
-// One entry for the Live updates list: the price move, what it did to P/E, and
-// which metrics changed, so the table can flash those cells.
+// One entry for the Live updates list: the price move, what it did to P/E, which
+// metrics changed (so the table can flash those cells), and where the price came from.
 let nextId = 0;
-export function describeMove(before, after, time) {
+export function describeMove(before, after, time, source) {
   const change = after.price / before.price - 1;
   const price = (row) => formatValue(row.price, 'currency per share');
   const pe = (row) => formatValue(row.values.pe, 'multiple');
@@ -31,6 +31,7 @@ export function describeMove(before, after, time) {
     time: time.toLocaleTimeString('en-US', { hour12: false }),
     kind: change < 0 ? 'down' : 'up',
     ticker: after.ticker,
+    source,
     changed: Object.keys(after.values).filter((id) => after.values[id] !== before.values[id]),
     text: `${after.ticker} price ${price(before)} → ${price(after)} (${change < 0 ? '' : '+'}${(change * 100).toFixed(1)}%)${peText}`,
   };

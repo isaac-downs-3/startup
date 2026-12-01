@@ -191,6 +191,30 @@ main#screener > * {
   gap: 0.5rem;
 }
 
+/* Connection and market status under the heading. */
+.live-status {
+  margin-bottom: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Where each price came from: a real Finnhub quote or a simulated move. */
+.source-tag {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--panel-edge);
+  border-radius: 0.6rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.source-tag.finnhub {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* Live updates: a pulsing dot marks the feed as live, and each update is a
    row with a colored edge: green when the price rose, red when it fell,
    accent for a new report. */
@@ -255,7 +279,7 @@ main#screener > * {
   }
 }
 
-/* Paused: the dot stops pulsing and goes grey. */
+/* Paused or not connected: the dot stops pulsing and goes grey. */
 .live-updates h3.paused::before {
   animation: none;
   background-color: var(--muted);
