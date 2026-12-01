@@ -88,13 +88,15 @@ apiRouter.post('/auth/guest', async (_req, res) => {
 // their data goes too.
 apiRouter.delete('/auth/logout', async (req, res) => {
   const token = req.cookies[authCookieName];
-  closeSession(token);
   const user = await findByToken(token);
   if (user?.guestUntil) {
     await DB.deleteUser(user._id);
   } else if (user) {
     await DB.clearToken(user._id);
   }
+  // Only after the session has ended: another tab on this session checks it as soon
+  // as its socket closes, and must find it gone.
+  closeSession(token);
   res.clearCookie(authCookieName);
   res.status(204).end();
 });
