@@ -156,17 +156,17 @@ async function refill() {
   }
 }
 
-// One step of the feed: the next company's real quote, or a simulated move.
+// One step of the feed: the next company's real quote, or a simulated move. Either
+// way the companies take turns, so each one updates once every 12 ticks (30 s).
 async function tick() {
   if (busy) return;
   busy = true;
   try {
+    const ticker = tickers[nextTicker++ % tickers.length];
     if (source() === 'finnhub') {
-      const ticker = tickers[nextTicker++ % tickers.length];
       const price = await fetchPrice(ticker);
       if (price !== null && price !== current.get(ticker).price) move(ticker, price, 'finnhub');
     } else {
-      const ticker = tickers[Math.floor(Math.random() * tickers.length)];
       const before = current.get(ticker).price;
       const price = Math.round(before * (1 + (Math.random() - 0.5) * simulatedMove) * 100) / 100;
       move(ticker, price, 'simulated');
