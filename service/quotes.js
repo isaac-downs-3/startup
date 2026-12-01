@@ -57,8 +57,12 @@ function source() {
   return apiKey && finnhubWorking && marketOpen ? 'finnhub' : 'simulated';
 }
 
+// What clients are told. While Finnhub hasn't yet said whether the market is open,
+// the source is null rather than 'simulated', so the screener doesn't claim
+// Finnhub is unavailable when it is only being asked.
 function status() {
-  return { marketOpen, source: source() };
+  const checking = Boolean(apiKey) && finnhubWorking && marketOpen === null;
+  return { marketOpen, source: checking ? null : source() };
 }
 
 // The price-driven metric values at the current price, computed from the sample

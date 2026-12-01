@@ -12,7 +12,7 @@ function marketText({ marketOpen, source }) {
   if (source === 'finnhub') return 'Market open: real quotes from Finnhub';
   if (marketOpen === false) return 'Market closed: simulated moves';
   if (source === 'simulated') return 'Finnhub unavailable: simulated moves';
-  return null;
+  return 'Waiting for market status…';
 }
 
 export function LiveUpdates({ updates, paused, onPause, connection, market }) {
