@@ -35,7 +35,9 @@ export class LiveSocket {
       try {
         message = JSON.parse(event.data);
       } catch {
-        return; // Not one of ours.
+        // The service only sends JSON, so this would mean something is wrong there.
+        console.warn('Ignoring a live update that is not valid JSON:', event.data);
+        return;
       }
       this.onMessage(message);
     };
