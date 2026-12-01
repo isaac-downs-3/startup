@@ -5,12 +5,18 @@ const { WebSocketServer, WebSocket } = require('ws');
 const quotes = require('./quotes');
 
 const heartbeatMs = 10 * 1000;
+const sessionCheckMs = 60 * 1000;
+
+// Close code for a socket whose session has ended. The client doesn't reconnect.
+const signedOut = 4001;
+
+let socketServer = null;
 
 // Attach to the HTTP server, taking over upgrade requests to /ws. `findByToken`
 // is the same session lookup the HTTP endpoints use.
 function attachLiveUpdates(httpServer, { findByToken, cookieName }) {
   // Clients never need to send anything, so anything bigger than a ping is refused.
-  const socketServer = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+  socketServer = new WebSocketServer({ noServer: true, maxPayload: 1024 });
 
   httpServer.on('upgrade', async (req, socket, head) => {
     // A client that disconnects mid-handshake must not crash the service.
@@ -70,7 +76,26 @@ function attachLiveUpdates(httpServer, { findByToken, cookieName }) {
     });
   }, heartbeatMs);
 
-  return { socketServer };
+  // A session can also end without a logout here: a guest session expires, or
+  // logging in on another device replaces the token. Close those sockets too.
+  setInterval(async () => {
+    const tokens = new Set([...socketServer.clients].map((client) => client.token));
+    for (const token of tokens) {
+      try {
+        if (!(await findByToken(token))) closeSession(token);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  }, sessionCheckMs);
+}
+
+// Close every socket opened with this session's token, such as when it logs out.
+function closeSession(token) {
+  if (!socketServer || typeof token !== 'string') return;
+  socketServer.clients.forEach((client) => {
+    if (client.token === token) client.close(signedOut, 'Signed out');
+  });
 }
 
 // Answer a refused upgrade with a plain HTTP status, then hang up.
@@ -104,4 +129,4 @@ function readCookie(header, name) {
   return undefined;
 }
 
-module.exports = { attachLiveUpdates };
+module.exports = { attachLiveUpdates, closeSession };

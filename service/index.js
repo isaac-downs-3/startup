@@ -7,7 +7,7 @@ const { metrics } = require('./metricsData');
 const { rows } = require('./screenerData');
 const { tickers, setups } = require('./watchlistData');
 const quotes = require('./quotes');
-const { attachLiveUpdates } = require('./liveUpdates');
+const { attachLiveUpdates, closeSession } = require('./liveUpdates');
 
 const app = express();
 
@@ -83,10 +83,13 @@ apiRouter.post('/auth/guest', async (_req, res) => {
   res.send(publicUser(user));
 });
 
-// Log out, ending the session on the server as well as clearing the cookie. A
-// guest has no account to come back to, so their data goes too.
+// Log out, ending the session on the server as well as clearing the cookie, and
+// closing the session's live updates. A guest has no account to come back to, so
+// their data goes too.
 apiRouter.delete('/auth/logout', async (req, res) => {
-  const user = await findByToken(req.cookies[authCookieName]);
+  const token = req.cookies[authCookieName];
+  closeSession(token);
+  const user = await findByToken(token);
   if (user?.guestUntil) {
     await DB.deleteUser(user._id);
   } else if (user) {
