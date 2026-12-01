@@ -335,3 +335,31 @@ Simon and the startup are separate PM2 processes (`simon` on 3000, `startup` on 
 ## Backend Tests
 
 Jest is the premier software for web application and endpoint testing.
+
+- Export `app` from `service.js` and call `listen` in `index.js`, so supertest can call the endpoints without opening a port. Use `toEqual` for objects and arrays, because `toBe` checks that it's the same instance.
+- Have each test register its own random user so tests can run in any order. To test an authenticated endpoint, send the `set-cookie` header back with `.set('Cookie', cookie)`.
+
+## Frontend Testing
+
+- Playwright drives a real browser and can start the Vite dev server itself from `playwright.config.ts`. The backend still has to be running, or the login flow tests fail.
+- The frontend is harder to test than the backend: different browsers, devices and viewports, async UI, and users who click fast, refresh, or use several tabs. BrowserStack runs the app on real devices.
+
+## WebSocket
+
+- A connection starts as HTTP with an `Upgrade` header. The server answers `101 Switching Protocols`, and after that either side can send at any time. A connection only has two ends, so for a group the server forwards each message to the other clients.
+- Connections are stateful, and proxies drop idle ones, so the server pings each client and terminates any that didn't pong since the last round. Use `wss` when the page is `https`.
+
+## Debugging WebSocket
+
+- Opening the `ws` server's port in the browser shows "Upgrade Required", but the console on that page can still connect with `new WebSocket(...)`. In Chrome DevTools, Network → the request → Messages shows each frame.
+- `node inspect main.js` works as a debugger without VS Code: `setBreakpoint('main.js', 13)`, `cont`, `exec ws.readyState`. A paused frame can't see outer variables like `wss` unless the callback actually uses them.
+
+## WebSocket Chat
+
+- Pass the Express server to `new WebSocketServer({ server })` so HTTP and WebSocket share one port. In development, Vite needs a `/ws` proxy with `ws: true`.
+- `connected` on the chat client is a plain field, not React state. When I stopped the server, "disconnected" appeared, but the chat input stayed enabled because nothing re-rendered it.
+
+## Simon WebSocket
+
+- `peerProxy.js` attaches the WebSocket server to the Express server. Deploying needed no Caddy changes, because Caddy passes the upgrade through and `wss://simon.axontradinghouse.click/ws` worked right away.
+- `removeHandler` in `gameNotifier.js` throws away the result of `filter`, and the `useEffect` that adds the handler has no dependency array, so every render adds another handler that is never removed.
