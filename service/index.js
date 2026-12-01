@@ -7,6 +7,7 @@ const { metrics } = require('./metricsData');
 const { rows } = require('./screenerData');
 const { tickers, setups } = require('./watchlistData');
 const quotes = require('./quotes');
+const { attachLiveUpdates } = require('./liveUpdates');
 
 const app = express();
 
@@ -284,6 +285,9 @@ function setAuthCookie(res, token, maxAge = accountLifetimeMs) {
   });
 }
 
-app.listen(port, () => {
+const httpServer = app.listen(port, () => {
   console.log(`Listening on port ${port}`);
 });
+
+// Live price moves go out over WebSocket on /ws, to signed-in users only.
+attachLiveUpdates(httpServer, { findByToken, cookieName: authCookieName });
