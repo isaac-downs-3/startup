@@ -363,3 +363,18 @@ Jest is the premier software for web application and endpoint testing.
 
 - `peerProxy.js` attaches the WebSocket server to the Express server. Deploying needed no Caddy changes, because Caddy passes the upgrade through and `wss://simon.axontradinghouse.click/ws` worked right away.
 - `removeHandler` in `gameNotifier.js` throws away the result of `filter`, and the `useEffect` that adds the handler has no dependency array, so every render adds another handler that is never removed.
+
+## Adding WebSocket to my startup
+
+- `new WebSocketServer({ noServer: true })` with the HTTP server's `upgrade` event lets me check the auth cookie before accepting: read `token` from the Cookie header, look it up the same way `verifyAuth` does, and answer `401`, or `403` for another site's Origin, on the raw socket. The browser never sees that status, only a closed socket, so the client calls `/api/auth/me` before each retry to find out whether the session ended.
+- On logout, end the session in the database first, then close its sockets with code 4001. I had it the other way around, and another tab on the same session checked `/api/auth/me` in that gap, found the session still valid, and stayed signed in.
+
+## Live prices from Finnhub
+
+- The key lives in `service/finnhubConfig.json`, which is gitignored and copied to the server by `deployService.sh` like `dbConfig.json`, and it goes in the `X-Finnhub-Token` header, never the URL. The free tier allows 60 calls a minute, so one quote every 2.5 s in turn plus a market-status check each minute fits, and the feed only runs while someone is connected.
+- Real quotes change in batches, so there can be 15–45 s with nothing to push, and after the close the server switches to simulated moves that are labeled as such. A real price with old sample per-share data breaks after a split: NFLX's 10-for-1 made its P/E 3.1, so its price-driven metrics show a dash instead.
+
+## Testing WebSocket
+
+- Guest sessions make good test users, because logging out deletes them and nothing is left in Atlas. Two tabs on the same origin share one cookie and so one session; a second user needs a Node client using `ws` with its own guest cookie.
+- curl can test the handshake: send `Connection: Upgrade`, `Upgrade: websocket`, `Sec-WebSocket-Version: 13`, and any `Sec-WebSocket-Key`, then check for `101` or the refusal status.
