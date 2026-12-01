@@ -27,9 +27,20 @@ const priceDriven = {
   dividend_yield: (value, ratio) => value / ratio, // dividendsPerShare ÷ price
 };
 
-// ticker -> { price, source, time }. Starts at the sample data's closing prices.
+// Companies that split after the sample data's date. Their real price is on the new
+// share count but the sample per-share figures aren't, so the metrics that mix the
+// two would be wrong by the split ratio.
+const splitSince = {
+  NFLX: 'Netflix split 10-for-1 in November 2025, after the sample data date, so its sample per-share figures no longer match the real price',
+};
+
+// ticker -> { price, source, time, real }. Starts at the sample data's closing prices.
+// `real` is set once a price has come from Finnhub, and stays set through simulated
+// moves from that price.
 const current = new Map(
-  rows.filter((row) => row.price !== null).map((row) => [row.ticker, { price: row.price, source: 'sample', time: null }])
+  rows
+    .filter((row) => row.price !== null)
+    .map((row) => [row.ticker, { price: row.price, source: 'sample', time: null, real: false }])
 );
 const tickers = [...current.keys()];
 
@@ -50,14 +61,17 @@ function status() {
   return { marketOpen, source: source() };
 }
 
-// The price-driven metric values at `price`, computed from the sample row's values
-// at its own price. A missing value stays missing.
-function pricedValues(row, price) {
+// The price-driven metric values at the current price, computed from the sample
+// row's values at its own price. A missing value stays missing.
+function pricedValues(row) {
+  const { price, real } = current.get(row.ticker);
   const ratio = price / row.price;
+  const split = real && splitSince[row.ticker];
   const values = {};
   for (const [id, move] of Object.entries(priceDriven)) {
     const value = row.values[id];
-    values[id] = typeof value === 'number' ? move(value, ratio) : value;
+    if (typeof value !== 'number') values[id] = value;
+    else values[id] = split ? { missing: split } : move(value, ratio);
   }
   return values;
 }
@@ -66,13 +80,13 @@ function pricedValues(row, price) {
 function priced(row) {
   const now = current.get(row.ticker);
   if (!now) return row;
-  return { ...row, price: now.price, values: { ...row.values, ...pricedValues(row, now.price) } };
+  return { ...row, price: now.price, values: { ...row.values, ...pricedValues(row) } };
 }
 
 function quoteFor(ticker) {
   const row = rows.find((r) => r.ticker === ticker);
   const { price, source, time } = current.get(ticker);
-  return { ticker, price, values: pricedValues(row, price), source, time };
+  return { ticker, price, values: pricedValues(row), source, time };
 }
 
 // Every company's current price and price-driven metrics, for a client that just connected.
@@ -81,7 +95,8 @@ function snapshot() {
 }
 
 function setPrice(ticker, price, source) {
-  current.set(ticker, { price, source, time: new Date().toISOString() });
+  const real = source === 'finnhub' || current.get(ticker).real;
+  current.set(ticker, { price, source, time: new Date().toISOString(), real });
 }
 
 // Record a new price and tell the listener about it.
