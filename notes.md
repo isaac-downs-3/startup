@@ -377,4 +377,4 @@ Jest is the premier software for web application and endpoint testing.
 ## Testing WebSocket
 
 - Guest sessions make good test users, because logging out deletes them and nothing is left in Atlas. Two tabs on the same origin share one cookie and so one session; a second user needs a Node client using `ws` with its own guest cookie.
-- curl can test the handshake: send `Connection: Upgrade`, `Upgrade: websocket`, `Sec-WebSocket-Version: 13`, and any `Sec-WebSocket-Key`, then check for `101` or the refusal status.
+- curl can test the handshake: send `Connection: Upgrade`, `Upgrade: websocket`, `Sec-WebSocket-Version: 13`, and any `Sec-WebSocket-Key`, then check for `101` or the refusal status. Against the HTTPS site add `--http1.1`: curl otherwise uses HTTP/2, which has no `Upgrade`, so Caddy serves the app's HTML with a 200 and every check looks like it passed.
