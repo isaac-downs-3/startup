@@ -6,6 +6,7 @@ const DB = require('./database.js');
 const { metrics } = require('./metricsData');
 const { rows } = require('./screenerData');
 const { tickers, setups } = require('./watchlistData');
+const quotes = require('./quotes');
 
 const app = express();
 
@@ -115,8 +116,9 @@ apiRouter.get('/metrics', (_req, res) => {
   res.send(metrics);
 });
 
-// One row per company on the user's watchlist, with every metric's value. The
-// frontend sorts and ranks them, because the price feed re-ranks them in the browser.
+// One row per company on the user's watchlist, with every metric's value at the
+// current price. The frontend sorts and ranks them, so a live price move can re-rank
+// them without another request.
 apiRouter.get('/screener', verifyAuth, async (req, res) => {
   const { tickers } = await watchlistFor(req.user);
   res.send(tickers.map(({ ticker }) => rowFor(ticker)));
@@ -197,10 +199,11 @@ async function watchlistFor(user) {
   return (await DB.getWatchlist(user._id)) ?? sampleWatchlist();
 }
 
-// A ticker the sample data doesn't cover gets a row of dashes that say why.
+// A company's row at its current price. A ticker the sample data doesn't cover gets
+// a row of dashes that say why.
 function rowFor(ticker) {
   const row = rows.find((row) => row.ticker === ticker);
-  if (row) return row;
+  if (row) return quotes.priced(row);
   const missing = { missing: 'No sample data for this ticker until Finnhub is connected' };
   const values = Object.fromEntries(Object.keys(rows[0].values).map((id) => [id, missing]));
   return { ticker, price: null, values };
