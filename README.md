@@ -81,7 +81,7 @@ I am going to use the required technologies in the following ways.
   - `GET /api/screener` returning every metric's value for each company on the user's watchlist. The browser sorts and ranks them, so a live price move can re-rank without another request.
   - `GET /api/watchlist` and `PUT /api/watchlist` for reading and updating the user's tickers and saved screener setups
   - `GET /api/screener/setup` and `PUT /api/screener/setup` for the screener's current columns, sort, and view
-  - Third party: the About page calls [quote.cs260.click](https://quote.cs260.click) directly from the browser. [Finnhub](https://finnhub.io/docs/api) is still the planned source for stock quotes and company financials, but it needs an API key that can't be in frontend code, so it will go through the backend. Until then the screener uses sample data.
+  - Third party: the About page calls [quote.cs260.click](https://quote.cs260.click) directly from the browser. The service gets stock prices from [Finnhub](https://finnhub.io/docs/api), whose API key stays on the server. Company financials are still sample data as of 2025-06-30.
 - **DB/Login** - MongoDB stores user accounts with securely hashed passwords, each user's watchlist, and their saved screener setups. Users register and log in before reaching the screener; an unauthenticated visitor cannot load screener data or modify a watchlist.
 - **WebSocket** - As prices move, the backend recomputes the price-driven metrics and pushes the updated values to every connected client. Rows re-rank live, so all open clients see the same ordering at the same time without polling or refreshing.
 
@@ -179,9 +179,16 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 
 For this deliverable I did the following. I checked the box `[x]` and added a description for things I completed.
 
-- [ ] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
-- [ ] **Backend listens for WebSocket connection** - I did not complete this part of the deliverable.
-- [ ] **Frontend makes WebSocket connection** - I did not complete this part of the deliverable.
-- [ ] **Data sent over WebSocket connection** - I did not complete this part of the deliverable.
-- [ ] **WebSocket data displayed** - I did not complete this part of the deliverable.
-- [ ] **Application is fully functional** - I did not complete this part of the deliverable.
+- [x] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits) - Simon WebSocket is deployed at [simon.axontradinghouse.click](https://simon.axontradinghouse.click). The footer of every view, including the home page, links to this GitHub repository. The work is split into small commits, each pushed as I went, and `notes.md` has what I learned.
+- [x] **Backend listens for WebSocket connection** - `service/liveUpdates.js` attaches a `ws` `WebSocketServer` to the Express HTTP server and handles upgrade requests on `/ws`. Like the screener's HTTP endpoints, it only accepts signed-in users: it reads the auth cookie from the handshake and looks the session up in MongoDB, answering `401` without a valid session and `403` if the request comes from another site. A ping/pong heartbeat every 10 seconds drops dead connections. Logging out closes that session's sockets, and once a minute the service closes any socket whose session has ended some other way, such as an expired guest.
+- [x] **Frontend makes WebSocket connection** - `src/screener/liveSocket.js` opens the connection when the screener loads, using `wss` on the HTTPS site and `ws` in development, to `/ws` on the same host. In development `vite.config.js` proxies `/ws` to the service. If the connection drops, it reconnects after 1, 2, 4… seconds, up to 30. Before each retry it checks the session, so a user whose session has ended is signed out instead of retrying forever. Leaving the screener closes the connection.
+- [x] **Data sent over WebSocket connection** - The service pushes JSON messages to every connected client:
+  - a `snapshot` when a client connects, with every company's current price, the price-driven metrics (P/E, market cap, dividend yield) recomputed at that price, and whether the market is open, so a new client starts in step with everyone else
+  - a `quote` for each price move: the ticker, new price, recomputed metrics, where the price came from, and when
+  - a `status` when the market opens or closes
+
+  The prices come from `service/quotes.js`. While the US market is open, the service fetches real quotes from Finnhub, one company every 2.5 seconds in turn, and pushes each price that changed. While the market is closed, it moves prices by simulated amounts, and each of those moves is labeled `simulated`. The Finnhub key is in `service/finnhubConfig.json`, which is gitignored like `dbConfig.json`, and is never sent to the browser. Finnhub is only polled while at least one screener is open.
+- [x] **WebSocket data displayed** - On the Screener, each pushed move updates that company's row in place: the table re-sorts and re-ranks, and the changed cells flash green or red. The **Live updates** panel lists the latest moves, such as "AAPL price $350.85 → $350.97: Price / earnings 53.2× → 53.3×", each tagged **Finnhub** or **simulated**. A status line shows the connection and market state, for example "Connected · Market open: real quotes from Finnhub" or "Connection lost, reconnecting…". **Pause** holds the table still, and **Resume** applies the newest prices at once. Every open screener gets the same moves at the same time, so everyone sees the same ranking.
+- [x] **Application is fully functional** - The `setInterval` price simulation in the browser is gone, along with the remaining "placeholder" labels. Accounts, sessions, watchlists, and saved setups are stored in MongoDB, and prices are real Finnhub quotes while the market is open. Two limits are labeled on the page:
+  - Prices outside market hours are simulated, so the screener keeps updating.
+  - Company financials are sample data as of 2025-06-30. Loading them from Finnhub is a separate piece of work that this deliverable doesn't cover. A company that has split since then (Netflix) shows a dash for its price-driven metrics instead of a wrong value.
